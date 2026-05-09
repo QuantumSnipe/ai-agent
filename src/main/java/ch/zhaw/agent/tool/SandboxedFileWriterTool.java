@@ -5,8 +5,20 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 /**
- * File writer that writes INSIDE the Docker sandbox.
- * Can't touch your actual filesystem.
+ * A tool that writes content to a file within a sandboxed workspace environment.
+ * This tool ensures that file operations occur in an isolated container, making
+ * it safe to use in restricted environments. The workspace is located at `/workspace/`,
+ * and file paths should be specified relative to this root directory.
+ *
+ * The tool operates by taking a JSON input describing the file path and the content
+ * to be written. It uses the supplied {@link DockerSandbox} instance to perform the
+ * file writing operation within the sandbox.
+ *
+ * The tool provides the following operations:
+ * - Retrieving the tool's name with {@code getName()}.
+ * - Describing the operation with {@code getDescription()}.
+ * - Constructing a JSON schema for input validation with {@code getInputSchema()}.
+ * - Executing the file writing process using {@code execute(JsonObject input)}.
  */
 public class SandboxedFileWriterTool implements Tool {
 

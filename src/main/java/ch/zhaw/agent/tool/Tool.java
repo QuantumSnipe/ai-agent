@@ -3,23 +3,18 @@ package ch.zhaw.agent.tool;
 import com.google.gson.JsonObject;
 
 /**
- * This is the "hands" of the agent.
- * 
- * Think of it like an interface in the Strategy pattern (you know this from Racetrack):
- * every tool has a name, a description, an input schema, and an execute method.
- * The agent doesn't care HOW each tool works — it just calls execute().
- * 
- * The LLM sees the name + description + schema and decides when to use it.
- * YOU write the actual logic in execute().
+ * Represents a tool that can be used by an LLM to perform a specific
+ * task. Tools expose metadata such as a unique name, description, input schema, and an
+ * execution method, which allows the LLM to integrate the tool into its decision-making process.
  */
 public interface Tool {
 
-    /** Unique name the LLM will use to call this tool */
     String getName();
 
-    /** 
-     * Human-readable description — this is what the LLM reads to decide 
-     * whether to use this tool. Make it clear and specific.
+    /**
+     * Provides a description of the tool's functionality and its intended use.
+     *
+     * @return A string summarizing the tool's purpose and behavior.
      */
     String getDescription();
 

@@ -6,11 +6,10 @@ import javax.script.ScriptEngine;
 import javax.script.ScriptEngineManager;
 
 /**
- * A tool that evaluates math expressions.
- * 
- * LLMs are famously bad at arithmetic. This tool lets the agent
- * offload calculations to actual code — like giving the Hunter
- * a calculator instead of making them count on their fingers.
+ * The CalculatorTool class implements the Tool interface and provides functionalities
+ * to evaluate mathematical expressions and return the computed result. It supports
+ * standard Java mathematical operations, Math.* functions (e.g., Math.sqrt, Math.pow),
+ * and constants like Math.PI and Math.E.
  */
 public class CalculatorTool implements Tool {
 
@@ -72,8 +71,8 @@ public class CalculatorTool implements Tool {
     }
 
     /**
-     * A simple recursive descent math parser.
-     * No external dependencies, no eval() hacks.
+     * A utility class for parsing and evaluating mathematical expressions from string input.
+     * Supports basic arithmetic operations, parentheses for grouping, and mathematical functions.
      */
     private static class ExpressionParser {
         private final String input;

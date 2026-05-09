@@ -16,13 +16,16 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Web search tool using DuckDuckGo's HTML interface.
- * 
- * No API key needed — this scrapes DDG's lite/HTML search page.
- * In production you'd use a proper search API (Google, Bing, Tavily, etc.)
- * but this works for learning and doesn't cost anything.
- * 
- * The LLM uses this to research topics before creating presentations.
+ * A tool for performing web searches using DuckDuckGo and extracting relevant information.
+ * This tool allows users to query the web and retrieve top search results, including
+ * titles, URLs, and snippet previews.
+ *
+ * The class interacts with a web search engine via HTTP, processes the returned
+ * HTML, and structures the search results for further use. It is particularly useful
+ * for research, information retrieval, and data gathering tasks.
+ *
+ * Implements the {@code Tool} interface to provide metadata, a query schema, and execution
+ * functionality.
  */
 public class WebSearchTool implements Tool {
 
@@ -109,14 +112,22 @@ public class WebSearchTool implements Tool {
         }
     }
 
+    /**
+     * Parses the provided HTML string to extract a list of search results.
+     * The method identifies result blocks within the HTML, extracts links, titles,
+     * and snippets, and constructs a list of SearchResult records.
+     *
+     * @param html The HTML content from which search results are to be extracted.
+     *             This is expected to contain search results formatted in
+     *             a structure resembling DuckDuckGo's HTML response.
+     * @return A list of SearchResult objects containing the extracted title, URL,
+     *         and snippet of the search results. The list is capped at a maximum
+     *         of 10 results. If no results are found, an empty list is returned.
+     */
     private List<SearchResult> parseResults(String html) {
         List<SearchResult> results = new ArrayList<>();
 
-        // Parse DuckDuckGo HTML results
-        // Each result is in a <div class="result"> or similar structure
-        // We extract the <a> tag (title + URL) and snippet text
-        
-        // Pattern for result links
+        // Pattern for result list
         Pattern linkPattern = Pattern.compile(
                 "<a[^>]+class=\"result__a\"[^>]*href=\"([^\"]+)\"[^>]*>(.+?)</a>",
                 Pattern.DOTALL);
@@ -147,6 +158,17 @@ public class WebSearchTool implements Tool {
         return results;
     }
 
+    /**
+     * Cleans and extracts the actual URL from a potentially wrapped URL.
+     * Some search engines, such as DuckDuckGo, wrap URLs with redirect
+     * parameters. This method identifies and decodes the actual URL
+     * from such wrapped URLs.
+     *
+     * @param url The original URL string, which may contain redirect parameters
+     *            like "uddg=" that point to the encoded actual URL.
+     * @return The cleaned URL as a decoded string, or the original URL
+     *         if no wrapping or decoding issue occurs.
+     */
     private String cleanUrl(String url) {
         // DDG wraps URLs in a redirect — extract the actual URL
         if (url.contains("uddg=")) {

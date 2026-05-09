@@ -10,19 +10,23 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * A tool that reads file contents from the local filesystem.
+ * The FileReaderTool class provides functionality for securely reading the contents
+ * of a file as text while enforcing strict access controls, such as restricting
+ * access to specific root directories and disallowing the handling of sensitive files.
  *
- * "Read‑only is safe" is a trap. A read tool combined with ANY outbound channel
- * (web fetch, search, presentation, write_file) is an exfiltration primitive.
- * Restricted in two ways:
- *   1. Path must resolve INSIDE one of the allowed roots (after symlink resolution)
- *   2. Resolved path must not match a denylist of obviously sensitive names
+ * Key features:
+ * - Restricts file access to a predefined list of allowed root directories.
+ * - Denies access to files with sensitive paths or patterns, such as `.ssh` or `.env`.
+ * - Limits the maximum file size to avoid excessive memory usage.
+ * - Ensures symlink resolution to avoid access outside allowed roots or to sensitive files.
+ *
+ * This class implements the Tool interface, which provides a standardized API with methods
+ * to get the tool's name, description, input schema, and execute the tool's logic.
  */
 public class FileReaderTool implements Tool {
 
     private static final long MAX_BYTES = 100_000;
 
-    /** Names whose presence anywhere in the resolved path is a hard refuse. */
     private static final List<Pattern> SENSITIVE_NAMES = List.of(
             Pattern.compile("(^|/)\\.ssh(/|$)"),
             Pattern.compile("(^|/)\\.aws(/|$)"),

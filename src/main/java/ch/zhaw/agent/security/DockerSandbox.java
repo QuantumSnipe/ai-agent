@@ -7,25 +7,9 @@ import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Manages a Docker container that acts as a sandbox for dangerous operations.
- *
- * ╔══════════════════════════════════════════════════════════════╗
- * ║  YOUR MACHINE (host)          │  DOCKER CONTAINER (sandbox) ║
- * ║                                │                             ║
- * ║  Agent.java (the brain)       │  Shell commands run HERE     ║
- * ║  AnthropicClient (API calls)  │  File writes happen HERE     ║
- * ║  Your files, keys, etc.       │  Presentations created HERE  ║
- * ║                                │                             ║
- * ║  SAFE ✓                       │  DISPOSABLE ✓               ║
- * ╚══════════════════════════════════════════════════════════════╝
- * The sandbox:
- * - Has NO access to your filesystem (except a shared output folder)
- * - Has NO network access (can't exfiltrate data)
- * - Runs as non-root (can't escape the container easily)
- * - Is destroyed and recreated between sessions
- * Analogy: It's like a clean room in a biolab. You put the dangerous
- * stuff inside, work on it through gloves, and if something goes wrong,
- * you seal it off and burn it. Your actual lab stays clean.
+ * DockerSandbox is a utility class designed to manage a secure and restricted Docker container
+ * environment. It provides methods for initializing, interacting with, and managing a sandbox
+ * container that can execute commands and handle file operations in a restricted context.
  */
 public class DockerSandbox {
 

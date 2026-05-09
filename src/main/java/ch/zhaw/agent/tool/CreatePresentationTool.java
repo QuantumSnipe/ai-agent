@@ -10,17 +10,46 @@ import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Creates PowerPoint presentations using PptxGenJS (Node.js).
- * 
- * The LLM writes a PptxGenJS script describing the slides it wants,
- * and this tool executes it to produce a .pptx file.
- * 
- * This is the "creative output" tool — after the agent gathers research
- * with web_search/web_fetch, it uses this to build the actual deck.
- * 
- * Requires: npm install -g pptxgenjs
- * (the tool will try to install it if missing)
- */
+ * The CreatePresentationTool class provides functionality to create PowerPoint (.pptx) presentations
+ * using a user-specified PptxGenJS script. It implements the Tool interface, allowing integration
+ * with other tools in a standardized manner.
+ *
+ * Key Points:
+ * - The tool generates a PowerPoint presentation by executing a PptxGenJS JavaScript code snippet
+ *   provided by the user.
+ * - The JavaScript snippet operates on a pre-created `pres` object (an instance of PptxGenJS) to
+ *   define the content and layout of the presentation slides.
+ * - The output file is automatically saved in the user's home directory under the "presentations" folder.
+ * - The tool handles script execution via Node.js and ensures that required dependencies
+ *   (e.g., PptxGenJS) are available.
+ *
+ * Functional Overview:
+ * - The `getName` method provides the name identifier for this tool ("create_presentation").
+ * - The `getDescription` method returns a detailed description of the tool's functionality,
+ *   including a quick reference guide for using PptxGenJS APIs, rules for writing the script,
+ *   and guidelines for creating visually appealing presentations.
+ * - The `getInputSchema` method returns the expected JSON schema for user input, detailing the required
+ *   properties (e.g., output filename and JavaScript script).
+ * - The `execute` method performs the main functionality of generating the PowerPoint presentation,
+ *   including validating inputs, preparing the execution environment, and running the Node.js script
+ *   to generate the presentation.
+ *
+ * Input Schema:
+ * - The input JSON requires two fields:
+ *   1. `filename`: A string representing the output filename (e.g., 'MyPresentation.pptx').
+ *   2. `script`: A string containing the user-defined JavaScript code for building slides using PptxGenJS.
+ *
+ * Implementation Notes:
+ * - The user's JavaScript code snippet is injected into a predefined Node.js script template that
+ *   handles presentation creation and output file saving.
+ * - The output PowerPoint file's path is sanitized and unified to ensure compatibility across
+ *   different operating systems (e.g., Windows vs. Unix-based platforms).
+ * - Temporary files used for script execution are cleaned up after the process concludes to
+ *   prevent clutter in the output directory.
+ *
+ * Dependencies:
+ * - Node.js: Ensure Node.js is installed and available on the system path.
+ * - PptxGenJS: The tool depends on the PptxGenJS library for PowerPoint presentation*/
 public class CreatePresentationTool implements Tool {
 
     private static final String OUTPUT_DIR = System.getProperty("user.home") + "/presentations";
@@ -186,6 +215,18 @@ public class CreatePresentationTool implements Tool {
                 """.formatted(userScript, safePath, safePath);
     }
 
+    /**
+     * Ensures that the `pptxgenjs` package is available for creating PowerPoint presentations.
+     *
+     * This method first checks if the `pptxgenjs` library is installed globally in the system
+     * using Node.js. If it is not found, the method attempts to install it globally
+     * using the npm package manager.
+     *
+     * If the installation fails, an exception is thrown detailing the output from the installation
+     * process.
+     *
+     * @throws Exception If the `pptxgenjs` package is not available and cannot be installed successfully.
+     */
     private void ensurePptxGenJs() throws Exception {
         // Check if pptxgenjs is available
         ProcessBuilder check = new ProcessBuilder("node", "-e", "require('pptxgenjs')");

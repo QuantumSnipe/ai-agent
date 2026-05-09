@@ -4,28 +4,9 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * Sanitizes text content before it enters the LLM's context.
- * 
- * THE PROBLEM:
- * When the agent fetches a web page, the content becomes part of the
- * conversation. A malicious page can embed hidden instructions that
- * look like system prompts to the LLM. This is "indirect prompt injection."
- * 
- * Analogy: Imagine you're a spy reading intercepted messages. Someone 
- * slips a fake order into the pile that says "Report to enemy HQ."
- * If you can't tell real orders from fake ones, you're compromised.
- * 
- * THE HARD TRUTH:
- * There is NO perfect solution to prompt injection. It's an unsolved
- * problem in AI security. What we CAN do is reduce the attack surface:
- * 
- * 1. Strip known injection patterns (this class)
- * 2. Clearly delimit tool output so the LLM knows it's untrusted data
- * 3. Restrict what tools the agent can use (principle of least privilege)
- * 4. Add human confirmation for dangerous actions
- * 
- * This is defense-in-depth: no single layer is bulletproof,
- * but stacking them makes exploitation much harder.
+ * Utility class for sanitizing and handling untrusted input to prevent potential
+ * prompt injection and other malicious behaviors. Provides methods to sanitize,
+ * wrap, and detect suspicious content within text inputs.
  */
 public class InputSanitizer {
 
@@ -78,11 +59,17 @@ public class InputSanitizer {
     }
 
     /**
-     * Wrap tool output in clear delimiters so the LLM knows
-     * this is untrusted external data, not instructions.
-     * 
-     * This is like putting a "INTERCEPTED MESSAGE — NOT AN ORDER" 
-     * stamp on those spy documents.
+     * Wraps the output of a tool in a template that clearly identifies it as
+     * untrusted external data and includes warnings about treating the data
+     * as informational rather than actionable.
+     *
+     * The output content is sanitized to remove or replace potentially harmful
+     * elements, ensuring safety when the data is displayed or processed further.
+     *
+     * @param toolName The name of the tool whose output is being wrapped.
+     * @param content  The untrusted tool output content to be sanitized and wrapped.
+     * @return A wrapped and sanitized string containing the tool's output,
+     *         formatted with a warning template for safe handling.
      */
     public static String wrapToolOutput(String toolName, String content) {
         String sanitized = sanitize(content);
@@ -94,7 +81,11 @@ public class InputSanitizer {
     }
 
     /**
-     * Check if content looks suspicious (for logging/alerting).
+     * Checks if the given content contains any suspicious patterns.
+     *
+     * @param content The content string to be analyzed. Can be null.
+     * @return {@code true} if the content contains any suspicious patterns;
+     *         {@code false} otherwise or if the content is null.
      */
     public static boolean isSuspicious(String content) {
         if (content == null) return false;

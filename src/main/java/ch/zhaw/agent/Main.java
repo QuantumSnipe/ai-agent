@@ -10,18 +10,12 @@ import java.util.List;
 import java.util.Scanner;
 
 /**
- * Research & Presentation Agent with Docker Sandbox
- * Two modes:
- *   java Main → runs with ToolGuard (confirmation prompts)
- *   java Main --sandbox → runs dangerous tools inside Docker (recommended)
- * The sandbox gives you:
- *   - No network access (can't exfiltrate your API key)
- *   - No host filesystem access (can't read your files)
- *   - Memory + CPU limits (can't mine crypto)
- *   - Process limits (can't fork-bomb)
- *   - Disposable environment (nuke it anytime)
+ * The Main class serves as the entry point for the Research & Presentation Agent.
+ * It initializes the application, configures tools and environment, and provides an
+ * interactive command-line interface to handle research and presentation tasks.
  */
 public class Main {
+    private static final String MODEL = "claude-opus-4-7";
 
     private static final String SYSTEM_PROMPT = """
             You are a Research & Presentation Agent. Your job is to research topics\s
@@ -61,6 +55,13 @@ public class Main {
             Be thorough in research, creative in design, and direct in communication.
            \s""";
 
+    /**
+     * The entry point of the application. Initializes the agent, registers the tools,
+     * and enters a REPL (Read-Eval-Print Loop) for interaction. The application can
+     * operate in two modes: sandbox mode (using Docker for enhanced security) and
+     * guarded mode (requiring human confirmation for critical operations). It also
+     * validates the presence of an API key in the environment variables.
+     */
     public static void main(String[] args) {
         boolean useSandbox = false;
         for (String arg : args) {
@@ -86,7 +87,7 @@ public class Main {
         }
 
         // ─── Client ───
-        AnthropicClient client = new AnthropicClient(apiKey, "claude-sonnet-4-20250514");
+        AnthropicClient client = new AnthropicClient(apiKey, MODEL);
         System.out.println("[*] API client ready");
 
         Scanner scanner = new Scanner(System.in);
@@ -98,7 +99,6 @@ public class Main {
 
         if (useSandbox) {
             // ──── SANDBOX MODE ────
-            // Dangerous tools run inside Docker. Web tools are still sanitized.
             try {
                 sandbox = new DockerSandbox(outputDir);
                 sandbox.start();
@@ -112,7 +112,7 @@ public class Main {
                 System.exit(1);
             }
 
-            // Research tools — output sanitized (prompt injection defense)
+            // Research tools — output sanitized (for prompt injection defense)
             registry.register(new ToolGuard(new WebSearchTool(), scanner));
             registry.register(new ToolGuard(new WebFetchTool(), scanner));
 
@@ -124,8 +124,6 @@ public class Main {
             registry.register(new SandboxedShellTool(sandbox));
 
         } else {
-            // ──── GUARDED MODE ────
-            // Dangerous tools need human confirmation. Web tools are sanitized.
             registry.register(new ToolGuard(new WebSearchTool(), scanner));
             registry.register(new ToolGuard(new WebFetchTool(), scanner));
             registry.register(new ToolGuard(new CreatePresentationTool(), scanner));
@@ -133,10 +131,6 @@ public class Main {
             registry.register(new ToolGuard(new ShellTool(), scanner));
         }
 
-        // read_file is restricted to specific roots. Default: project dir only.
-        // Add personal roots via the AGENT_READ_ROOTS env var (colon-separated),
-        // e.g. AGENT_READ_ROOTS="$HOME/notes:$HOME/research". This keeps machine-
-        // specific paths out of the public source tree.
         registry.register(new FileReaderTool(resolveReadRoots()));
         registry.register(new CalculatorTool());
 
@@ -193,10 +187,13 @@ public class Main {
     }
 
     /**
-     * Build the read_file allowlist. Always includes the project directory.
-     * Users can add more roots via the AGENT_READ_ROOTS env var (colon-separated,
-     * like $PATH). Empty entries and "~" are tolerated. Roots that don't exist
-     * are still added — they just won't match anything.
+     * Resolves and returns a list of root directories from which read access is allowed.
+     * The method first includes the current working directory as a root. Additionally, it
+     * reads the `AGENT_READ_ROOTS` environment variable to determine extra directories,
+     * separating entries by `:`. If an entry is `~` or starts with `~/`, it is expanded
+     * to the user's home directory.
+     *
+     * @return an immutable list of {@code Path} objects representing the resolved root directories.
      */
     private static List<Path> resolveReadRoots() {
         List<Path> roots = new java.util.ArrayList<>();

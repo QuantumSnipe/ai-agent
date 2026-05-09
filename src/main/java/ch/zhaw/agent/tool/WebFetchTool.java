@@ -17,9 +17,6 @@ import java.util.regex.Pattern;
  * After searching, the agent often needs to actually READ a page
  * to get the details. This tool fetches the HTML and strips it
  * down to readable text.
- * 
- * Think of web_search as scanning the library catalog,
- * and web_fetch as actually opening a book and reading it.
  */
 public class WebFetchTool implements Tool {
 
@@ -107,13 +104,12 @@ public class WebFetchTool implements Tool {
     }
 
     /**
-     * Returns a human‑readable refusal reason if this URI should be blocked,
-     * or null if it's safe to fetch. Defends against SSRF: cloud metadata
-     * (169.254.169.254), localhost services, LAN addresses, etc.
+     * Evaluates the provided URI to determine if it violates certain SSRF (Server Side Request Forgery) security rules.
+     * The method checks for invalid schemes, missing hostnames, and potentially unsafe IP ranges,
+     * returning the reason for refusal if the URI is deemed unsafe.
      *
-     * Note: this resolves DNS once. A full defense against DNS rebinding would
-     * require pinning the resolved IP for the actual connection, which Java's
-     * HttpClient doesn't expose cleanly. Good enough for a research agent.
+     * @param uri The URI to be evaluated for potential SSRF risks.
+     * @return A string describing the reason for refusal if the URI is unsafe, or null if it is safe.
      */
     private String ssrfRefusalReason(URI uri) {
         String scheme = uri.getScheme();
@@ -147,9 +143,13 @@ public class WebFetchTool implements Tool {
     }
 
     /**
-     * Extract readable text from HTML.
-     * This is a simple approach — strips tags, scripts, styles, and cleans up whitespace.
-     * For production you'd use Jsoup or similar.
+     * Extracts and cleans plain text content from a given HTML input string.
+     * This method removes script, style, navigation, and footer elements,
+     * decodes common HTML entities, strips remaining tags, and normalizes whitespace
+     * for a more readable plain text output.
+     *
+     * @param html A string containing the HTML content to be processed.
+     * @return A string with the cleaned plain text extracted from the HTML input.
      */
     private String extractText(String html) {
         // Remove script and style blocks entirely

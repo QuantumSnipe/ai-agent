@@ -8,14 +8,17 @@ import java.io.InputStreamReader;
 import java.util.concurrent.TimeUnit;
 
 /**
- * A tool that executes shell commands.
- * 
- * This is the most powerful (and dangerous) tool an agent can have.
- * It's like giving the Hunter a gun — incredibly useful, but you
- * need to be careful what you point it at.
- * 
- * In production, you'd want sandboxing, allowlists, etc.
- * For learning purposes, this is intentionally simple.
+ * ShellTool is a concrete implementation of the Tool interface that allows
+ * execution of shell commands. The tool integrates with the agent to run
+ * system commands and retrieves their output.
+ *
+ * This tool supports a variety of use cases, including running applications,
+ * retrieving system information, listing files, compiling code, running tests,
+ * and installing packages.
+ *
+ * The tool enforces a timeout of 30 seconds to prevent commands from running indefinitely.
+ * Commands are executed through a shell process, with both stdout and stderr concatenated
+ * into the result.
  */
 public class ShellTool implements Tool {
 

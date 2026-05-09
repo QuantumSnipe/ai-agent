@@ -5,17 +5,13 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 /**
- * Shell tool that runs commands INSIDE the Docker sandbox.
- * 
- * Same interface as ShellTool, but the command never touches your machine.
- * If a prompt injection tricks the agent into running "rm -rf /",
- * it only destroys the disposable container.
- * 
- * The container has:
- *   - No network access (can't exfiltrate your API key)
- *   - No access to your filesystem (can't read your files)
- *   - Limited memory and CPU (can't crypto-mine)
- *   - Limited process count (can't fork-bomb)
+ * A tool that allows the execution of shell commands within a sandboxed environment.
+ * The environment provided by the sandbox is isolated, with no network access and no
+ * access to the host filesystem. This tool can be used for purposes such as running
+ * programs, retrieving information, listing files, and similar tasks.
+ *
+ * The sandbox includes the following tools: bash, python3, node, git, curl (no network),
+ * jq, and tree. Each execution has a timeout of 30 seconds to ensure safe and bounded operation.
  */
 public class SandboxedShellTool implements Tool {
 

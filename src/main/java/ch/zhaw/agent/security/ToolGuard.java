@@ -7,24 +7,15 @@ import java.util.Scanner;
 import java.util.Set;
 
 /**
- * Wraps a Tool with security checks.
- * 
- * This implements the DECORATOR pattern (you'll probably see this in PM2):
- * it wraps an existing Tool, adding behavior before/after execution
- * without modifying the original tool.
- * 
- * Three security layers:
- * 
- * 1. SANITIZATION: Clean the tool's output before it goes back to the LLM
- *    (prevents the LLM from being tricked by malicious web content)
- * 
- * 2. CONFIRMATION: For dangerous tools (shell, file write), ask the human
- *    before executing. The agent proposes, the human approves.
- *    This is like sudo — you CAN do dangerous things, but you have to
- *    explicitly say "yes, I know what I'm doing."
- * 
- * 3. RESTRICTION: Some tools can be completely blocked in certain contexts
- *    (e.g., no shell commands when processing untrusted web data)
+ * A decorator for tools that introduces additional safeguards, such as
+ * requiring confirmation for dangerous operations and sanitizing outputs
+ * from untrusted sources.
+ *
+ * The ToolGuard class acts as a protective wrapper around a Tool instance.
+ * It ensures that dangerous tools prompt the user for manual confirmation
+ * before execution and that tools producing untrusted output go through
+ * an output sanitization layer. The safeguards are determined based on
+ * predefined lists of "dangerous" and "untrusted output" tools.
  */
 public class ToolGuard implements Tool {
 
@@ -33,7 +24,6 @@ public class ToolGuard implements Tool {
     private final boolean sanitizeOutput;
     private final Scanner scanner;
 
-    // Tools that can cause real damage need human approval
     private static final Set<String> DANGEROUS_TOOLS = Set.of(
         "run_shell",            // Can execute ANYTHING on your machine
         "write_file",           // Can overwrite important files
@@ -101,9 +91,10 @@ public class ToolGuard implements Tool {
     }
 
     /**
-     * Pretty-print tool input for the confirmation prompt. Long string fields
-     * (like a presentation script or shell heredoc) get a head/tail preview
-     * with a length tag, so you can see what's about to run without drowning.
+     * Prints a preview of the given JSON object's key-value pairs.
+     * For values exceeding 400 characters, a truncated preview is displayed with the first and last 200 characters.
+     *
+     * @param input the JSON object containing key-value pairs to be previewed
      */
     private void printInputPreview(JsonObject input) {
         for (var entry : input.entrySet()) {

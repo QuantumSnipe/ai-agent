@@ -7,14 +7,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Registry that holds all available tools.
- * 
- * Analogy: Think of this like a weapon inventory in Bloodborne.
- * The Hunter (agent) doesn't carry infinite weapons — they have a specific set
- * equipped and ready. The registry is that inventory.
- * 
- * When we send a request to Claude, we serialize this registry into the
- * "tools" array that the API expects.
+ * ToolRegistry manages a collection of tools and provides functionality to register tools,
+ * retrieve them by name, and convert the registered tools to a format required by external APIs.
+ *
+ * This class is primarily used to integrate tools that can be utilized programmatically
+ * by a Language Model (LLM) for performing complex tasks.
  */
 public class ToolRegistry {
 
@@ -26,23 +23,24 @@ public class ToolRegistry {
     }
 
     /**
-     * Look up a tool by name. The LLM returns the name it wants to call,
-     * and we find the matching Tool object here.
+     * Retrieves a tool from the registry by its unique name.
+     *
+     * @param name The name of the tool to retrieve. It must match the name
+     *             of a tool previously registered in the registry.
+     * @return The {@link Tool} object corresponding to the specified name, or
+     *         {@code null} if no tool with the specified name is found.
      */
     public Tool get(String name) {
         return tools.get(name);
     }
 
     /**
-     * Convert all registered tools into the JSON array format
-     * that the Anthropic API expects.
-     * 
-     * Each tool becomes:
-     * {
-     *   "name": "...",
-     *   "description": "...",
-     *   "input_schema": { ... }
-     * }
+     * Converts all registered tools into a JSON array containing their metadata and input schema.
+     * Each tool is represented as a JSON object with properties for the tool's name, description,
+     * and input schema.
+     *
+     * @return A {@code JsonArray} where each element is a {@code JsonObject}
+     *         representing the metadata and input schema of a registered tool.
      */
     public JsonArray toApiJson() {
         JsonArray array = new JsonArray();
