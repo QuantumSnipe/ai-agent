@@ -6,6 +6,7 @@ import ch.zhaw.agent.security.ToolGuard;
 import ch.zhaw.agent.tool.*;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Scanner;
 
 /**
@@ -131,7 +132,12 @@ public class Main {
             registry.register(new ToolGuard(new FileWriterTool(), scanner));
             registry.register(new ToolGuard(new ShellTool(), scanner));
         }
-        registry.register(new FileReaderTool());  // reads host files (read-only = safe)
+
+        // read_file is restricted to specific roots. Default: project dir only.
+        // Add personal roots via the AGENT_READ_ROOTS env var (colon-separated),
+        // e.g. AGENT_READ_ROOTS="$HOME/notes:$HOME/research". This keeps machine-
+        // specific paths out of the public source tree.
+        registry.register(new FileReaderTool(resolveReadRoots()));
         registry.register(new CalculatorTool());
 
         System.out.println("[*] " + registry.size() + " tools registered");
@@ -184,5 +190,29 @@ public class Main {
             }
         }
         scanner.close();
+    }
+
+    /**
+     * Build the read_file allowlist. Always includes the project directory.
+     * Users can add more roots via the AGENT_READ_ROOTS env var (colon-separated,
+     * like $PATH). Empty entries and "~" are tolerated. Roots that don't exist
+     * are still added — they just won't match anything.
+     */
+    private static List<Path> resolveReadRoots() {
+        List<Path> roots = new java.util.ArrayList<>();
+        roots.add(Path.of(System.getProperty("user.dir")));
+
+        String extra = System.getenv("AGENT_READ_ROOTS");
+        if (extra == null || extra.isBlank()) return List.copyOf(roots);
+
+        String home = System.getProperty("user.home");
+        for (String entry : extra.split(":")) {
+            String trimmed = entry.trim();
+            if (trimmed.isEmpty()) continue;
+            if (trimmed.equals("~"))         trimmed = home;
+            else if (trimmed.startsWith("~/")) trimmed = home + trimmed.substring(1);
+            roots.add(Path.of(trimmed));
+        }
+        return List.copyOf(roots);
     }
 }
