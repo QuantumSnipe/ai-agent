@@ -1,0 +1,14 @@
+ch/zhaw/agent/tool/FileWriterTool.class
+ch/zhaw/agent/tool/ShellTool.class
+ch/zhaw/agent/tool/ToolRegistry.class
+ch/zhaw/agent/Main.class
+ch/zhaw/agent/tool/FileReaderTool.class
+ch/zhaw/agent/tool/CreatePresentationTool.class
+ch/zhaw/agent/api/AnthropicClient.class
+ch/zhaw/agent/Agent.class
+ch/zhaw/agent/tool/CalculatorTool$ExpressionParser.class
+ch/zhaw/agent/tool/WebSearchTool.class
+ch/zhaw/agent/tool/CalculatorTool.class
+ch/zhaw/agent/tool/WebFetchTool.class
+ch/zhaw/agent/tool/Tool.class
+ch/zhaw/agent/tool/WebSearchTool$SearchResult.class
