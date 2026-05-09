@@ -65,11 +65,13 @@ public class Main {
     public static void main(String[] args) {
         boolean useSandbox = false;
         for (String arg : args) {
-            if ("--sandbox".equals(arg)) useSandbox = true;
+            if ("--sandbox".equals(arg)) {
+                useSandbox = true;
+            }
         }
 
         System.out.println("╔══════════════════════════════════════════════════╗");
-        System.out.println("║    RESEARCH & PRESENTATION AGENT — Java Edition  ║");
+        System.out.println("║    RESEARCH & PRESENTATION AGENT                   ║");
         if (useSandbox) {
             System.out.println("║    Mode: DOCKER SANDBOX (secure)                 ║");
         } else {
