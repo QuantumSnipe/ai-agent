@@ -11,17 +11,8 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 
 /**
- * Raw HTTP client for the Anthropic Messages API.
- * 
- * No SDK, no magic — just HTTP POST requests with JSON bodies.
- * This is intentionally bare so you can see exactly what goes over the wire.
- * 
- * The API works like this:
- * 1. You POST to /v1/messages with your model, tools, and conversation history
- * 2. Claude responds with either:
- *    - stop_reason "end_turn" → it's done, here's the text
- *    - stop_reason "tool_use" → it wants to call a tool, here are the details
- * 3. If tool_use: you execute the tool, append the result, and POST again
+ * A client for interacting with Anthropic's API to communicate with the Claude language model.
+ * This class provides the ability to send messages and receive responses in JSON format.
  */
 public class AnthropicClient {
 
