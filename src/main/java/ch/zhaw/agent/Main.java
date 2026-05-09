@@ -128,7 +128,7 @@ public class Main {
             // Dangerous tools need human confirmation. Web tools are sanitized.
             registry.register(new ToolGuard(new WebSearchTool(), scanner));
             registry.register(new ToolGuard(new WebFetchTool(), scanner));
-            registry.register(new CreatePresentationTool());
+            registry.register(new ToolGuard(new CreatePresentationTool(), scanner));
             registry.register(new ToolGuard(new FileWriterTool(), scanner));
             registry.register(new ToolGuard(new ShellTool(), scanner));
         }

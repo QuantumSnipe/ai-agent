@@ -35,8 +35,9 @@ public class ToolGuard implements Tool {
 
     // Tools that can cause real damage need human approval
     private static final Set<String> DANGEROUS_TOOLS = Set.of(
-        "run_shell",    // Can execute ANYTHING on your machine
-        "write_file"    // Can overwrite important files
+        "run_shell",            // Can execute ANYTHING on your machine
+        "write_file",           // Can overwrite important files
+        "create_presentation"   // Runs LLM-written JS via Node on the host
     );
 
     // Tools whose output comes from untrusted sources need sanitization
@@ -74,7 +75,7 @@ public class ToolGuard implements Tool {
             System.out.println();
             System.out.println("  ⚠ CONFIRMATION REQUIRED ⚠");
             System.out.println("  Tool:  " + wrapped.getName());
-            System.out.println("  Input: " + input);
+            printInputPreview(input);
             System.out.print("  Allow this? [y/n]: ");
 
             String answer = scanner.nextLine().trim().toLowerCase();
@@ -97,5 +98,29 @@ public class ToolGuard implements Tool {
         }
 
         return result;
+    }
+
+    /**
+     * Pretty-print tool input for the confirmation prompt. Long string fields
+     * (like a presentation script or shell heredoc) get a head/tail preview
+     * with a length tag, so you can see what's about to run without drowning.
+     */
+    private void printInputPreview(JsonObject input) {
+        for (var entry : input.entrySet()) {
+            String key = entry.getKey();
+            String value = entry.getValue().isJsonPrimitive()
+                    ? entry.getValue().getAsString()
+                    : entry.getValue().toString();
+            if (value.length() > 400) {
+                System.out.println("  " + key + " (" + value.length() + " chars):");
+                System.out.println("    ┌── first 200 ──");
+                System.out.println("    " + value.substring(0, 200).replace("\n", "\n    "));
+                System.out.println("    ├── last 200 ──");
+                System.out.println("    " + value.substring(value.length() - 200).replace("\n", "\n    "));
+                System.out.println("    └──────────────");
+            } else {
+                System.out.println("  " + key + ": " + value);
+            }
+        }
     }
 }
