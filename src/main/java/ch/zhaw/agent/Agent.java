@@ -6,28 +6,13 @@ import ch.zhaw.agent.tool.ToolRegistry;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
+
 /**
- * ╔══════════════════════════════════════════════════════════════════╗
- * ║                     THE AGENT LOOP                              ║
- * ║                                                                  ║
- * ║  This is the beating heart of every AI agent ever built.         ║
- * ║  Everything else — RAG, chains, graphs — is just decoration      ║
- * ║  around this core loop:                                          ║
- * ║                                                                  ║
- * ║    1. User says something                                        ║
- * ║    2. LLM thinks about it (with tools available)                 ║
- * ║    3. LLM either:                                                ║
- * ║       a) Responds with text → done                               ║
- * ║       b) Requests a tool call → execute it, go to step 2         ║
- * ║    4. Repeat until the LLM says "I'm done"                      ║
- * ║                                                                  ║
- * ║  That's it. That's the whole pattern.                            ║
- * ║                                                                  ║
- * ║  Analogy: Think of it like a Bloodborne boss fight.              ║
- * ║  The Hunter (agent) has a weapon set (tools).                    ║
- * ║  Each turn, they observe → decide → act → observe result.        ║
- * ║  The fight (loop) continues until the boss is dead (task done).  ║
- * ╚══════════════════════════════════════════════════════════════════╝
+ * The Agent class represents an interactive conversational agent that communicates
+ * with an API client and utilizes tools to dynamically respond to user input.
+ *
+ * It maintains a conversation history, processes user inputs, and invokes tools
+ * when necessary to generate a response.
  */
 public class Agent {
 
@@ -36,7 +21,6 @@ public class Agent {
     private final String systemPrompt;
     private final JsonArray conversationHistory;
 
-    /** Safety valve: max tool-call rounds before we force-stop */
     private static final int MAX_ITERATIONS = 25;
 
     public Agent(AnthropicClient client, ToolRegistry toolRegistry, String systemPrompt) {
@@ -47,10 +31,17 @@ public class Agent {
     }
 
     /**
-     * Run the agent on a user message. This is where the magic happens.
+     * Processes the given user message in the context of a conversational agent.
+     * The method manages conversation history, interacts with an external API (Claude),
+     * and optionally handles tool execution based on the response from Claude.
+     * The response from the agent is iteratively refined until a termination
+     * condition or the maximum number of iterations is reached.
      *
-     * @param userMessage What the user said
-     * @return The agent's final text response
+     * @param userMessage The message provided by the user to initiate or continue the conversation.
+     * @return The agent's final response as a string, potentially after handling tools
+     *         or iterations.
+     * @throws Exception If an error occurs while interacting with the external API
+     *         or executing tools.
      */
     public String run(String userMessage) throws Exception {
         // Step 1: Add the user's message to the conversation
@@ -66,34 +57,27 @@ public class Agent {
 
         int iterations = 0;
 
-        // ┌─────────────────────────────────────────────────────┐
-        // │              THE LOOP — this is THE thing           │
-        // └─────────────────────────────────────────────────────┘
         while (iterations < MAX_ITERATIONS) {
             iterations++;
             System.out.println("  [Agent] Iteration " + iterations + " — calling Claude...");
 
-            // Step 2: Send everything to Claude
             JsonObject response = client.sendMessage(
                     systemPrompt, conversationHistory, toolRegistry.toApiJson());
 
-            // Step 3: Check what Claude wants to do
             String stopReason = response.get("stop_reason").getAsString();
             JsonArray contentBlocks = response.getAsJsonArray("content");
 
-            // Add Claude's response to the conversation history
             JsonObject assistantMsg = new JsonObject();
             assistantMsg.addProperty("role", "assistant");
             assistantMsg.add("content", contentBlocks);
             conversationHistory.add(assistantMsg);
 
-            // ──── BRANCH A: Claude is done talking ────
             if ("end_turn".equals(stopReason)) {
                 System.out.println("  [Agent] Claude finished (end_turn)");
                 return extractTextFromContent(contentBlocks);
             }
 
-            // ──── BRANCH B: Claude wants to use tool(s) ────
+            // Use tools
             if ("tool_use".equals(stopReason)) {
                 System.out.println("  [Agent] Claude wants to use tool(s)...");
 
@@ -133,18 +117,14 @@ public class Agent {
                 }
 
                 // Step 4: Feed tool results back to Claude as a "user" message
-                // (This is how the API works — tool results come in user turns)
                 JsonObject toolResultMsg = new JsonObject();
                 toolResultMsg.addProperty("role", "user");
                 toolResultMsg.add("content", toolResults);
                 conversationHistory.add(toolResultMsg);
 
-                // → Back to the top of the loop! Claude will now see the tool
-                //   results and decide what to do next.
                 continue;
             }
 
-            // Unexpected stop reason
             System.out.println("  [Agent] Unexpected stop_reason: " + stopReason);
             return extractTextFromContent(contentBlocks);
         }
@@ -154,8 +134,12 @@ public class Agent {
     }
 
     /**
-     * Extract text content from Claude's response blocks.
-     * Claude's response is an array of content blocks — we want the text ones.
+     * Extracts and concatenates text from the given JSON array of content blocks.
+     * Each content block is expected to be a JSON object, and only blocks of type "text"
+     * are considered. Text from multiple blocks is joined with newline characters.
+     *
+     * @param contentBlocks the JSON array of content blocks containing potential text elements
+     * @return a concatenated string containing all the extracted text from the provided content blocks
      */
     private String extractTextFromContent(JsonArray contentBlocks) {
         StringBuilder sb = new StringBuilder();
@@ -169,12 +153,26 @@ public class Agent {
         return sb.toString();
     }
 
+    /**
+     * Truncates the given string to a specified maximum length and appends
+     * ellipsis ("...") if the string exceeds that length.
+     *
+     * @param s The input string to be truncated.
+     * @param maxLen The maximum length of the truncated string, including the ellipsis.
+     * @return The truncated string with ellipsis appended if its length exceeds maxLen.
+     *         If the input string length is less than or equal to maxLen, the original string is returned.
+     */
     private String truncate(String s, int maxLen) {
         if (s.length() <= maxLen) return s;
         return s.substring(0, maxLen) + "...";
     }
 
-    /** Clear conversation history (start fresh) */
+    /**
+     * Resets the conversation history for the agent.
+     *
+     * This method clears all stored entries from the conversation history,
+     * effectively starting a new conversation session.
+     */
     public void resetConversation() {
         conversationHistory.asList().clear();
     }
