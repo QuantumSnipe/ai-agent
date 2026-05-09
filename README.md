@@ -51,17 +51,46 @@ ch.zhaw.agent/
 
 ## How to Run
 
-```bash
-# 1. Set your API key
-export ANTHROPIC_API_KEY="sk-ant-api03-..."
+### 1. Get your own Anthropic API key
 
-# 2. Build and run
+This repo doesn't ship a key — you need to bring your own.
+
+1. Sign up at https://console.anthropic.com/
+2. Create a key at https://console.anthropic.com/settings/keys
+   (it'll start with `sk-ant-api03-…`)
+3. Copy `.env.example` to `.env` and paste your key in:
+   ```bash
+   cp .env.example .env
+   # edit .env, set ANTHROPIC_API_KEY=sk-ant-api03-...
+   ```
+
+`.env` is gitignored — never commit it.
+
+### 2. Export the key into your shell
+
+```bash
+export ANTHROPIC_API_KEY="sk-ant-api03-..."
+# or, if you use direnv / dotenv-cli:
+#   set -a; source .env; set +a
+```
+
+### 3. Build and run
+
+```bash
+# Guarded mode — dangerous tools ask for [y/n] confirmation
 ./gradlew run
+
+# Sandbox mode — dangerous tools run inside Docker (recommended)
+./gradlew run --args="--sandbox"
 
 # Or package it:
 ./gradlew build
 java -jar build/libs/claude-agent-1.0-SNAPSHOT.jar
 ```
+
+> Sandbox mode requires Docker to be installed and running.
+> Without `--sandbox`, the agent runs on your host and prompts before any
+> dangerous action.
 
 ## How to Add a New Tool
 
