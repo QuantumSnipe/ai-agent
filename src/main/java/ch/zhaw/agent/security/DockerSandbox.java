@@ -60,17 +60,22 @@ public class DockerSandbox {
         System.out.println("  [Sandbox] Image built.");
 
         // Start the container with:
-        //   --network none     → NO internet access (can't phone home)
-        //   --read-only        → root filesystem is read-only
+        //   --network none     → NO internet access
+        //   --read-only        → root FS is immutable
         //   --tmpfs /tmp       → writable /tmp (some tools need it)
         //   -v outputDir:/out  → shared folder for getting files OUT
         //   --memory 512m      → cap memory usage
         //   --cpus 1.0         → cap CPU usage
         //   --pids-limit 100   → prevent fork bombs
+        //   --cap-drop=ALL                    no Linux capabilities
+        //   --security-opt=no-new-privileges  child processes can't gain privs
         String runCmd = String.format(
                 "docker run -d " +
                 "--name %s " +
                 "--network none " +
+                "--read-only " +
+                "--cap-drop=ALL " +
+                "--security-opt=no-new-privileges " +
                 "--tmpfs /tmp:size=100m " +
                 "--tmpfs /workspace:size=500m " +
                 "-v %s:/out " +
@@ -167,7 +172,7 @@ public class DockerSandbox {
 
     /**
      * Destroy the container. Call this when the agent shuts down.
-     * Everything inside is lost — that's the point.
+     * Everything inside is lost
      */
     public void destroy() {
         try {
