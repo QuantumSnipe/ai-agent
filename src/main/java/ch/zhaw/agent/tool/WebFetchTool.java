@@ -3,6 +3,7 @@ package ch.zhaw.agent.tool;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -68,8 +69,17 @@ public class WebFetchTool implements Tool {
     public String execute(JsonObject input) {
         String url = input.get("url").getAsString();
         try {
+            URI uri = URI.create(url);
+
+            // SSRF defense: reject non-http(s), and reject hostnames that resolve
+            // to loopback / private / link-local / multicast / any-local addresses.
+            String ssrfReason = ssrfRefusalReason(uri);
+            if (ssrfReason != null) {
+                return "Refused: " + ssrfReason + " (url=" + url + ")";
+            }
+
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
+                    .uri(uri)
                     .header("User-Agent", "Mozilla/5.0 (compatible; ResearchAgent/1.0)")
                     .header("Accept", "text/html,application/xhtml+xml")
                     .timeout(Duration.ofSeconds(20))
@@ -94,6 +104,46 @@ public class WebFetchTool implements Tool {
         } catch (Exception e) {
             return "Fetch error for " + url + ": " + e.getMessage();
         }
+    }
+
+    /**
+     * Returns a human‑readable refusal reason if this URI should be blocked,
+     * or null if it's safe to fetch. Defends against SSRF: cloud metadata
+     * (169.254.169.254), localhost services, LAN addresses, etc.
+     *
+     * Note: this resolves DNS once. A full defense against DNS rebinding would
+     * require pinning the resolved IP for the actual connection, which Java's
+     * HttpClient doesn't expose cleanly. Good enough for a research agent.
+     */
+    private String ssrfRefusalReason(URI uri) {
+        String scheme = uri.getScheme();
+        if (scheme == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))) {
+            return "only http(s) URLs are allowed";
+        }
+        String host = uri.getHost();
+        if (host == null || host.isBlank()) {
+            return "missing hostname";
+        }
+        try {
+            InetAddress[] addrs = InetAddress.getAllByName(host);
+            for (InetAddress addr : addrs) {
+                if (addr.isLoopbackAddress())   return "loopback address (" + addr.getHostAddress() + ")";
+                if (addr.isAnyLocalAddress())   return "wildcard address";
+                if (addr.isLinkLocalAddress())  return "link-local address (" + addr.getHostAddress() + ")";
+                if (addr.isSiteLocalAddress())  return "private RFC1918 address (" + addr.getHostAddress() + ")";
+                if (addr.isMulticastAddress())  return "multicast address";
+                String ip = addr.getHostAddress();
+                // Cloud metadata services and a few ranges Java doesn't flag.
+                if (ip.startsWith("169.254."))  return "link-local / cloud metadata (" + ip + ")";
+                if (ip.startsWith("127."))      return "loopback range (" + ip + ")";
+                if (ip.startsWith("100.64."))   return "carrier-grade NAT (" + ip + ")";
+                if (ip.equals("::1") || ip.startsWith("fc") || ip.startsWith("fd"))
+                                               return "IPv6 loopback / unique-local (" + ip + ")";
+            }
+        } catch (Exception e) {
+            return "could not resolve hostname: " + e.getMessage();
+        }
+        return null;
     }
 
     /**
